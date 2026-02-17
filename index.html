@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>4th Year Law Library | Royal Archive</title>
+    
+    <!-- React & ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        royal: {
+                            900: '#0f172a', // Deep Slate
+                            800: '#1e293b', // Charcoal
+                            700: '#334155',
+                            gold: '#d4af37', // Metallic Gold
+                            goldHover: '#b59326',
+                            crimson: '#4a0404', // Burgundy
+                        }
+                    },
+                    fontFamily: {
+                        serif: ['Playfair Display', 'serif'],
+                        display: ['Cinzel', 'serif'],
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 1.5s ease-out forwards',
+                        'slide-up': 'slideUp 0.8s ease-out forwards',
+                        'pulse-gold': 'pulseGold 2s infinite',
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        slideUp: {
+                            '0%': { opacity: '0', transform: 'translateY(20px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        },
+                        pulseGold: {
+                            '0%, 100%': { borderColor: 'rgba(212, 175, 55, 0.3)' },
+                            '50%': { borderColor: 'rgba(212, 175, 55, 0.8)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #d4af37; 
+        }
+
+        body {
+            background-color: #050505;
+            color: #e2e8f0;
+            overflow-x: hidden;
+        }
+        
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .gold-glow {
+            box-shadow: 0 0 15px rgba(212, 175, 55, 0.1);
+        }
+        
+        .gold-glow:hover {
+            box-shadow: 0 0 25px rgba(212, 175, 55, 0.25);
+        }
+
+        /* Checkbox styling */
+        input[type="checkbox"] {
+            appearance: none;
+            background-color: transparent;
+            margin: 0;
+            font: inherit;
+            color: currentColor;
+            width: 1.15em;
+            height: 1.15em;
+            border: 1px solid #d4af37;
+            border-radius: 0.15em;
+            display: grid;
+            place-content: center;
+            cursor: pointer;
+        }
+
+        input[type="checkbox"]::before {
+            content: "";
+            width: 0.65em;
+            height: 0.65em;
+            transform: scale(0);
+            transition: 120ms transform ease-in-out;
+            box-shadow: inset 1em 1em #d4af37;
+            transform-origin: center;
+            clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+        }
+
+        input[type="checkbox"]:checked::before {
+            transform: scale(1);
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo } = React;
+
+        // --- INTERNAL ICON COMPONENTS (No External Dependencies) ---
+        const IconScale = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                <path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/>
+            </svg>
+        );
+        const IconEye = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>
+            </svg>
+        );
+        const IconEyeOff = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7c.44 0 .87-.03 1.28-.09"/><line x1="2" x2="22" y1="2" y2="22"/>
+            </svg>
+        );
+        const IconBook = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+            </svg>
+        );
+        const IconArrowLeft = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                <path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>
+            </svg>
+        );
+        const IconCalendar = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                <rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/>
+            </svg>
+        );
+        const IconFile = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/>
+            </svg>
+        );
+        const IconSearch = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+            </svg>
+        );
+        const IconDownload = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>
+            </svg>
+        );
+
+        // --- MOCK DATA ---
+        const COURSES = [
+            {
+                id: 'law401',
+                code: 'LAW 401',
+                title: 'Law of Evidence',
+                lecturer: 'Hon. Justice Malama',
+                topics: [
+                    'Introduction & Burden of Proof',
+                    'Facts in Issue & Relevancy',
+                    'Similar Fact Evidence',
+                    'Character Evidence',
+                    'Hearsay Rule & Exceptions',
+                    'Confessions & Admissions',
+                    'Opinion Evidence',
+                    'Privilege & Public Policy',
+                    'Corroboration',
+                    'Documentary Evidence'
+                ],
+                materials: [
+                    { type: 'Statute', title: 'The Evidence Act', size: '2.4 MB' },
+                    { type: 'Case', title: 'DPP v Kilbourne [1973]', size: '150 KB' },
+                    { type: 'Notes', title: 'Lecture 1: Burden of Proof', size: '1.2 MB' },
+                    { type: 'Notes', title: 'Lecture 2: Hearsay', size: '1.1 MB' }
+                ]
+            },
+            {
+                id: 'law402',
+                code: 'LAW 402',
+                title: 'Company Law',
+                lecturer: 'Dr. S. Banda',
+                topics: [
+                    'Nature of a Company',
+                    'Corporate Personality',
+                    'The Veil of Incorporation',
+                    'Promoters & Pre-incorp Contracts',
+                    'Articles of Association',
+                    'Share Capital & Debentures',
+                    'Directors Duties',
+                    'Minority Protection',
+                    'Corporate Insolvency',
+                    'Winding Up'
+                ],
+                materials: [
+                    { type: 'Statute', title: 'Companies Act No. 10 of 2017', size: '5.1 MB' },
+                    { type: 'Case', title: 'Salomon v Salomon', size: '400 KB' },
+                    { type: 'Notes', title: 'Seminar: Piercing the Veil', size: '800 KB' }
+                ]
+            },
+            {
+                id: 'law403',
+                code: 'LAW 403',
+                title: 'Jurisprudence',
+                lecturer: 'Prof. K. Richards',
+                topics: [
+                    'Nature of Jurisprudence',
+                    'Natural Law Theory',
+                    'Legal Positivism (Austin/Hart)',
+                    'Pure Theory of Law (Kelsen)',
+                    'Sociological Jurisprudence',
+                    'American Realism',
+                    'Marxist Legal Theory',
+                    'Rights and Justice',
+                    'Feminist Legal Theory',
+                    'African Legal Philosophy'
+                ],
+                materials: [
+                    { type: 'Notes', title: 'Hart vs Fuller Debate', size: '1.2 MB' },
+                    { type: 'PDF', title: 'Concept of Law Summary', size: '3.4 MB' }
+                ]
+            },
+            {
+                id: 'law404',
+                code: 'LAW 404',
+                title: 'Commercial Law',
+                lecturer: 'Mrs. T. Phiri',
+                topics: [
+                    'Agency',
+                    'Sale of Goods',
+                    'Hire Purchase',
+                    'Negotiable Instruments',
+                    'Insurance Law',
+                    'International Trade',
+                    'Banking Law Basics'
+                ],
+                materials: [
+                    { type: 'Statute', title: 'Sale of Goods Act', size: '1.1 MB' }
+                ]
+            },
+            {
+                id: 'law405',
+                code: 'LAW 405',
+                title: 'Intellectual Property',
+                lecturer: 'Mr. J. Doe',
+                topics: [
+                    'Introduction to IP',
+                    'Copyright Law',
+                    'Patents',
+                    'Trademarks',
+                    'Industrial Designs',
+                    'Passing Off',
+                    'International IP Frameworks'
+                ],
+                materials: []
+            },
+            {
+                id: 'law406',
+                code: 'LAW 406',
+                title: 'Professional Ethics',
+                lecturer: 'Council of L.E.',
+                topics: [
+                    'The Legal Practitioners Act',
+                    'Duty to the Court',
+                    'Duty to the Client',
+                    'Confidentiality',
+                    'Conflict of Interest',
+                    'Accounting Rules',
+                    'Disciplinary Proceedings'
+                ],
+                materials: [
+                    { type: 'PDF', title: 'Code of Conduct 2024', size: '500 KB' }
+                ]
+            }
+        ];
+
+        const TIMETABLE = [
+            { day: 'Monday', slots: [{ time: '08:00 - 10:00', course: 'Company Law', room: 'Locus Hall' }, { time: '14:00 - 16:00', course: 'Jurisprudence', room: 'Moot Court' }] },
+            { day: 'Tuesday', slots: [{ time: '10:00 - 12:00', course: 'Law of Evidence', room: 'Lecture Room 4' }] },
+            { day: 'Wednesday', slots: [{ time: '08:00 - 10:00', course: 'Commercial Law', room: 'Locus Hall' }, { time: '11:00 - 13:00', course: 'Intellectual Property', room: 'Room 2' }] },
+            { day: 'Thursday', slots: [{ time: '09:00 - 11:00', course: 'Professional Ethics', room: 'Main Hall' }, { time: '15:00 - 17:00', course: 'Company Law (Tutorial)', room: 'Room 6' }] },
+            { day: 'Friday', slots: [{ time: '08:00 - 10:00', course: 'Law of Evidence (Tutorial)', room: 'Room 4' }] },
+        ];
+
+        // --- COMPONENTS ---
+
+        // 1. LOGIN COMPONENT
+        const Login = ({ onLogin }) => {
+            const [password, setPassword] = useState('');
+            const [showPassword, setShowPassword] = useState(false);
+            const [error, setError] = useState('');
+            const [isShaking, setIsShaking] = useState(false);
+
+            const handleLogin = (e) => {
+                e.preventDefault();
+                if (password === '59320692.Com') {
+                    onLogin();
+                } else {
+                    setError('Access Denied. Unauthorized Entry.');
+                    setIsShaking(true);
+                    setTimeout(() => setIsShaking(false), 500);
+                }
+            };
+
+            return (
+                <div className="min-h-screen flex flex-col items-center justify-center relative bg-royal-900 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-royal-800 to-royal-900">
+                    <div className="z-10 w-full max-w-md p-8 glass-panel rounded-lg shadow-2xl border-t border-royal-gold/30 mx-4">
+                        <div className="text-center mb-8">
+                            <div className="mx-auto mb-4 w-12 h-12 text-royal-gold flex justify-center items-center">
+                                <IconScale className="w-full h-full" />
+                            </div>
+                            <h1 className="font-display text-2xl text-royal-gold tracking-widest uppercase">Royal Law Archive</h1>
+                            <p className="text-slate-400 font-serif italic mt-2 text-sm">Restricted Access // 4th Year Portal</p>
+                        </div>
+
+                        <form onSubmit={handleLogin} className="space-y-6">
+                            <div className="relative">
+                                <input
+                                    type={showPassword ? "text" : "password"}
+                                    value={password}
+                                    onChange={(e) => { setPassword(e.target.value); setError(''); }}
+                                    className={`w-full bg-slate-900/50 border ${error ? 'border-red-500' : 'border-slate-600 focus:border-royal-gold'} text-white px-4 py-3 rounded outline-none transition-all duration-300 font-sans tracking-wider placeholder-slate-600`}
+                                    placeholder="Enter Passkey"
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => setShowPassword(!showPassword)}
+                                    className="absolute right-3 top-3 text-slate-500 hover:text-royal-gold transition-colors w-6 h-6 flex items-center justify-center"
+                                >
+                                    {showPassword ? <IconEyeOff className="w-5 h-5" /> : <IconEye className="w-5 h-5" />}
+                                </button>
+                            </div>
+
+                            {error && (
+                                <div className={`text-red-400 text-xs text-center font-display tracking-widest uppercase border-l-2 border-red-500 pl-2 py-1 bg-red-900/20 ${isShaking ? 'animate-pulse' : ''}`}>
+                                    {error}
+                                </div>
+                            )}
+
+                            <button
+                                type="submit"
+                                className="w-full bg-royal-gold hover:bg-royal-goldHover text-royal-900 font-bold py-3 rounded transition-all duration-300 uppercase tracking-widest font-display text-sm shadow-[0_0_15px_rgba(212,175,55,0.3)] hover:shadow-[0_0_25px_rgba(212,175,55,0.5)]"
+                            >
+                                Enter Archive
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            );
+        };
+
+        // 2. WELCOME ANIMATION
+        const Welcome = ({ onComplete }) => {
+            useEffect(() => {
+                const timer = setTimeout(() => {
+                    onComplete();
+                }, 3500); 
+                return () => clearTimeout(timer);
+            }, [onComplete]);
+
+            return (
+                <div className="min-h-screen bg-royal-900 flex items-center justify-center px-4">
+                    <div className="text-center animate-fade-in">
+                        <h1 className="font-display text-4xl md:text-6xl text-royal-gold mb-4 tracking-widest drop-shadow-lg">
+                            WELCOME KINGS
+                        </h1>
+                        <div className="h-0.5 w-24 bg-royal-gold mx-auto mb-4 shadow-[0_0_10px_#d4af37]"></div>
+                        <h2 className="font-serif text-xl md:text-2xl text-slate-300 italic tracking-wide">
+                            To Your Library
+                        </h2>
+                    </div>
+                </div>
+            );
+        };
+
+        // 3. COURSE CARD
+        const CourseCard = ({ course, onClick }) => {
+            const progress = React.useMemo(() => {
+                const stored = JSON.parse(localStorage.getItem('law_checklist') || '{}');
+                const courseKeys = Object.keys(stored).filter(k => k.startsWith(`${course.id}_`));
+                const completed = courseKeys.filter(k => stored[k] === true).length;
+                return Math.round((completed / course.topics.length) * 100);
+            }, [course]);
+
+            return (
+                <div 
+                    onClick={() => onClick(course)}
+                    className="group relative bg-slate-800/40 border border-slate-700 hover:border-royal-gold rounded-sm p-6 cursor-pointer transition-all duration-500 hover:-translate-y-1 gold-glow overflow-hidden"
+                >
+                    <div className="absolute top-0 left-0 w-1 h-full bg-royal-gold opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                    
+                    <div className="flex justify-between items-start mb-4">
+                        <span className="font-display text-royal-gold text-xs tracking-widest border border-royal-gold/30 px-2 py-1 rounded-sm">{course.code}</span>
+                        <IconBook className="w-5 h-5 text-slate-500 group-hover:text-royal-gold transition-colors" />
+                    </div>
+                    
+                    <h3 className="font-serif text-xl text-slate-100 mb-1 group-hover:text-white transition-colors">{course.title}</h3>
+                    <p className="text-slate-500 text-sm mb-6 font-sans">{course.lecturer}</p>
+
+                    <div className="space-y-1">
+                        <div className="flex justify-between text-xs text-slate-400 font-sans">
+                            <span>Progress</span>
+                            <span>{progress}%</span>
+                        </div>
+                        <div className="w-full bg-slate-700 h-1 rounded-full overflow-hidden">
+                            <div 
+                                className="bg-royal-gold h-full transition-all duration-1000 ease-out" 
+                                style={{ width: `${progress}%` }}
+                            ></div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // 4. COURSE DETAIL VIEW
+        const CourseDetail = ({ course, onBack }) => {
+            const [activeTab, setActiveTab] = useState('outline'); // outline | materials
+            const [checklist, setChecklist] = useState({});
+            const [searchQuery, setSearchQuery] = useState('');
+
+            // Load progress on mount
+            useEffect(() => {
+                const stored = JSON.parse(localStorage.getItem('law_checklist') || '{}');
+                setChecklist(stored);
+            }, []);
+
+            const toggleTopic = (topicIndex) => {
+                const key = `${course.id}_${topicIndex}`;
+                const newState = { ...checklist, [key]: !checklist[key] };
+                setChecklist(newState);
+                localStorage.setItem('law_checklist', JSON.stringify(newState));
+            };
+
+            const progress = React.useMemo(() => {
+                const courseKeys = Object.keys(checklist).filter(k => k.startsWith(`${course.id}_`));
+                const completed = courseKeys.filter(k => checklist[k] === true).length;
+                return Math.round((completed / course.topics.length) * 100);
+            }, [checklist, course]);
+
+            const filteredMaterials = course.materials.filter(m => 
+                m.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
+                m.type.toLowerCase().includes(searchQuery.toLowerCase())
+            );
+
+            return (
+                <div className="animate-fade-in pb-20">
+                    {/* Header */}
+                    <div className="mb-8 flex items-center gap-4">
+                        <button onClick={onBack} className="p-2 hover:bg-slate-800 rounded-full transition-colors text-slate-400 hover:text-royal-gold flex items-center justify-center">
+                            <IconArrowLeft className="w-6 h-6" />
+                        </button>
+                        <div>
+                            <h2 className="font-display text-2xl md:text-3xl text-royal-gold">{course.title}</h2>
+                            <p className="text-slate-400 font-serif italic text-sm">{course.lecturer}</p>
+                        </div>
+                    </div>
+
+                    {/* Progress Banner */}
+                    <div className="bg-slate-800/30 border-l-4 border-royal-gold p-4 mb-8 flex flex-col md:flex-row justify-between items-center gap-4">
+                        <div className="w-full md:w-auto">
+                            <span className="text-sm text-slate-300 font-sans uppercase tracking-widest block mb-1">Course Mastery</span>
+                            <span className="font-display text-2xl text-white">{progress}% Complete</span>
+                        </div>
+                        <div className="w-full md:w-1/2 bg-slate-900 h-2 rounded-full overflow-hidden border border-slate-700">
+                            <div className="bg-royal-gold h-full transition-all duration-700" style={{ width: `${progress}%` }}></div>
+                        </div>
+                    </div>
+
+                    {/* Tabs */}
+                    <div className="flex border-b border-slate-700 mb-6 overflow-x-auto">
+                        <button 
+                            onClick={() => setActiveTab('outline')}
+                            className={`px-6 py-3 font-display text-sm tracking-widest transition-colors border-b-2 whitespace-nowrap ${activeTab === 'outline' ? 'border-royal-gold text-royal-gold' : 'border-transparent text-slate-500 hover:text-slate-300'}`}
+                        >
+                            COURSE OUTLINE
+                        </button>
+                        <button 
+                            onClick={() => setActiveTab('materials')}
+                            className={`px-6 py-3 font-display text-sm tracking-widest transition-colors border-b-2 whitespace-nowrap ${activeTab === 'materials' ? 'border-royal-gold text-royal-gold' : 'border-transparent text-slate-500 hover:text-slate-300'}`}
+                        >
+                            LIBRARY
+                        </button>
+                    </div>
+
+                    {/* Content */}
+                    {activeTab === 'outline' ? (
+                        <div className="space-y-3">
+                            {course.topics.map((topic, idx) => (
+                                <div key={idx} 
+                                    className={`flex items-center p-4 border rounded-sm transition-all duration-300 cursor-pointer ${checklist[`${course.id}_${idx}`] ? 'bg-royal-gold/10 border-royal-gold/30' : 'bg-slate-900/40 border-slate-800 hover:border-slate-600'}`}
+                                    onClick={() => toggleTopic(idx)}
+                                >
+                                    <input 
+                                        type="checkbox" 
+                                        checked={!!checklist[`${course.id}_${idx}`]}
+                                        readOnly
+                                        className="mr-4 flex-shrink-0 pointer-events-none"
+                                    />
+                                    <span className={`font-serif text-lg ${checklist[`${course.id}_${idx}`] ? 'text-royal-gold line-through opacity-70' : 'text-slate-200'}`}>
+                                        {topic}
+                                    </span>
+                                </div>
+                            ))}
+                        </div>
+                    ) : (
+                        <div>
+                            <div className="relative mb-6">
+                                <div className="absolute left-3 top-3 text-slate-500 flex items-center justify-center">
+                                    <IconSearch className="w-5 h-5" />
+                                </div>
+                                <input 
+                                    type="text" 
+                                    placeholder="Search cases, statutes, notes..." 
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    className="w-full bg-slate-900 border border-slate-700 text-white pl-10 pr-4 py-3 rounded-sm focus:border-royal-gold outline-none"
+                                />
+                            </div>
+
+                            {filteredMaterials.length === 0 ? (
+                                <div className="text-center py-12 text-slate-500 font-serif italic">No materials found.</div>
+                            ) : (
+                                <div className="grid gap-4">
+                                    {filteredMaterials.map((mat, idx) => (
+                                        <div key={idx} className="flex items-center justify-between bg-slate-800/50 p-4 border-l-2 border-slate-600 hover:border-royal-gold hover:bg-slate-800 transition-all group">
+                                            <div className="flex items-center gap-4">
+                                                <div className={`p-2 rounded bg-slate-900 ${mat.type === 'Case' ? 'text-blue-400' : mat.type === 'Statute' ? 'text-red-400' : 'text-green-400'}`}>
+                                                    <IconFile className="w-5 h-5" />
+                                                </div>
+                                                <div>
+                                                    <h4 className="font-serif text-slate-200 group-hover:text-white">{mat.title}</h4>
+                                                    <span className="text-xs text-slate-500 uppercase tracking-wide">{mat.type} • {mat.size}</span>
+                                                </div>
+                                            </div>
+                                            <button className="text-slate-500 hover:text-royal-gold transition-colors p-2">
+                                                <IconDownload className="w-5 h-5" />
+                                            </button>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        // 5. TIMETABLE VIEW
+        const Timetable = () => {
+            const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+            const currentDay = new Date().toLocaleDateString('en-US', { weekday: 'long' });
+
+            return (
+                <div className="animate-fade-in">
+                    <h2 className="font-display text-2xl text-royal-gold mb-6 tracking-widest border-b border-royal-gold/20 pb-4">Master Schedule</h2>
+                    
+                    <div className="grid gap-6 md:grid-cols-5">
+                        {TIMETABLE.map((dayData) => (
+                            <div key={dayData.day} className={`flex flex-col ${dayData.day === currentDay ? 'ring-1 ring-royal-gold bg-royal-gold/5' : ''} rounded-sm p-1`}>
+                                <div className="bg-slate-800 p-3 text-center border-b-2 border-royal-gold mb-2">
+                                    <span className={`font-display text-sm uppercase tracking-widest ${dayData.day === currentDay ? 'text-royal-gold' : 'text-slate-400'}`}>
+                                        {dayData.day}
+                                    </span>
+                                </div>
+                                <div className="space-y-2 flex-grow">
+                                    {dayData.slots.length > 0 ? (
+                                        dayData.slots.map((slot, idx) => (
+                                            <div key={idx} className="bg-slate-800/50 p-3 border-l-2 border-slate-600 hover:border-royal-gold hover:bg-slate-800 transition-all">
+                                                <div className="text-xs text-royal-gold font-sans mb-1">{slot.time}</div>
+                                                <div className="font-serif text-sm text-slate-200 leading-tight mb-1">{slot.course}</div>
+                                                <div className="text-xs text-slate-500 italic">{slot.room}</div>
+                                            </div>
+                                        ))
+                                    ) : (
+                                        <div className="h-full min-h-[100px] flex items-center justify-center text-slate-600 text-xs italic bg-slate-900/30">
+                                            Free Study
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            );
+        };
+
+        // 6. MAIN APP SHELL
+        const App = () => {
+            const [view, setView] = useState('login'); // login, welcome, dashboard, course, timetable
+            const [selectedCourse, setSelectedCourse] = useState(null);
+
+            // Force scroll to top on view change
+            useEffect(() => {
+                window.scrollTo(0,0);
+            }, [view]);
+
+            const renderView = () => {
+                switch(view) {
+                    case 'login':
+                        return <Login onLogin={() => setView('welcome')} />;
+                    case 'welcome':
+                        return <Welcome onComplete={() => setView('dashboard')} />;
+                    case 'dashboard':
+                        return (
+                            <div className="animate-fade-in">
+                                <div className="flex flex-col md:flex-row justify-between items-end mb-10 border-b border-gray-800 pb-6 gap-4">
+                                    <div>
+                                        <h1 className="font-display text-3xl md:text-4xl text-slate-100 mb-2">My Cabinet</h1>
+                                        <p className="font-serif italic text-slate-400">4th Year Legal Materials</p>
+                                    </div>
+                                    <div className="flex gap-4">
+                                         <button 
+                                            onClick={() => setView('timetable')}
+                                            className="flex items-center gap-2 px-4 py-2 border border-slate-600 hover:border-royal-gold text-slate-300 hover:text-royal-gold transition-colors text-sm uppercase tracking-wider font-display rounded-sm"
+                                        >
+                                            <IconCalendar className="w-4 h-4" /> Timetable
+                                        </button>
+                                    </div>
+                                </div>
+                                
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                    {COURSES.map(course => (
+                                        <CourseCard 
+                                            key={course.id} 
+                                            course={course} 
+                                            onClick={(c) => { setSelectedCourse(c); setView('course'); }} 
+                                        />
+                                    ))}
+                                </div>
+                            </div>
+                        );
+                    case 'timetable':
+                        return (
+                            <div className="animate-fade-in">
+                                <div className="mb-6">
+                                    <button onClick={() => setView('dashboard')} className="flex items-center gap-2 text-slate-400 hover:text-royal-gold transition-colors font-sans text-sm">
+                                        <IconArrowLeft className="w-4 h-4" /> Back to Cabinet
+                                    </button>
+                                </div>
+                                <Timetable />
+                            </div>
+                        );
+                    case 'course':
+                        return (
+                            <CourseDetail 
+                                course={selectedCourse} 
+                                onBack={() => setView('dashboard')} 
+                            />
+                        );
+                    default:
+                        return <div>Error</div>;
+                }
+            };
+
+            return (
+                <div className="min-h-screen bg-royal-900 text-slate-200 selection:bg-royal-gold selection:text-royal-900 font-sans">
+                    {/* Top Navigation Bar (Only visible after login) */}
+                    {view !== 'login' && view !== 'welcome' && (
+                        <nav className="border-b border-slate-800 bg-royal-900/95 backdrop-blur sticky top-0 z-50">
+                            <div className="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+                                <div className="flex items-center gap-2 cursor-pointer" onClick={() => setView('dashboard')}>
+                                    <IconScale className="text-royal-gold w-6 h-6" />
+                                    <span className="font-display text-lg tracking-widest text-slate-200 hidden md:block">ROYAL ARCHIVE</span>
+                                </div>
+                                <div className="flex items-center gap-4">
+                                    <div className="hidden md:flex flex-col text-right">
+                                        <span className="text-xs text-slate-500 uppercase tracking-widest">Logged In</span>
+                                        <span className="font-serif text-sm text-royal-gold italic">Advocate</span>
+                                    </div>
+                                    <div className="w-8 h-8 rounded-full bg-slate-800 border border-royal-gold/50 flex items-center justify-center">
+                                        <span className="font-display text-royal-gold text-xs">K</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </nav>
+                    )}
+
+                    {/* Main Content Area */}
+                    <main className={`transition-all duration-500 ${view !== 'login' && view !== 'welcome' ? 'max-w-7xl mx-auto px-6 py-8' : ''}`}>
+                        {renderView()}
+                    </main>
+
+                    {/* Footer (Only dashboard/internal) */}
+                    {view !== 'login' && view !== 'welcome' && (
+                        <footer className="text-center py-8 text-slate-600 text-xs uppercase tracking-widest border-t border-slate-900">
+                            &copy; 2024 Royal Law Archive • 4th Year Portal • Knowledge is Power
+                        </footer>
+                    )}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
